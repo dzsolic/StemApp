@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LED, STEM APP prototip</title>
+<meta name="claude:search" content="Prototip jedne stranice komponente za aplikaciju za učenje Arduina na bosanskom jeziku. Prikazuje LED za ploču Uno R3: pinove, spajanje odozgo korak po korak, kod za treptanje, česte greške početnika i kalkulator otpornika. Šaren i razigran izgled u zelenoj i sivoj boji. Slično Tinkercad Circuits ili Fritzing prikazu spajanja.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Plan: brend Stem Labs (zelena, siva, bijela) + predloženi razigrani naglasci (žuta, koralna, plava). Raspored: jedna kolona komponente, kartice sa zaobljenim uglovima. */
+:root{--bg:#F1F7F4;--surface:#FFFFFF;--ink:#262C31;--muted:#5C646B;--line:#D9E4DE;--green:#2BB673;--green-ink:#0E2C1D;--green-text:#12794A;--yellow:#FFC93C;--coral:#FF6B5E;--blue:#3DA5F4;--code-bg:#1E262B;--code-ink:#E6EEE9;--bb:#EAE4D3;--bb-col:#DDD5BE;--hole:#8A8270;--ard:#0F7C86;--font-d:"Baloo 2","Trebuchet MS",system-ui,sans-serif;--font-b:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171A;--surface:#1B2226;--ink:#EDF2EF;--muted:#A3ADB3;--line:#2C373D;--green-text:#5DD99C;--bb:#2C2F30;--bb-col:#363A3B;--hole:#7C7F7A;--ard:#0C5F67;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12171A;--surface:#1B2226;--ink:#EDF2EF;--muted:#A3ADB3;--line:#2C373D;--green-text:#5DD99C;--bb:#2C2F30;--bb-col:#363A3B;--hole:#7C7F7A;--ard:#0C5F67;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 var(--font-b)}
+h1,h2,h3{font-family:var(--font-d);line-height:1.15;text-wrap:balance;margin:0}a{color:var(--green-text)}
+button,select{font:inherit}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--green);color:var(--green-ink)}
+.top-in{max-width:1040px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.brand{font:800 1.25rem var(--font-d);display:flex;align-items:center;gap:10px}
+.brand i{width:26px;height:26px;border-radius:8px;background:#fff;display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--green)}
+.crumbs{font-size:.9rem;opacity:.85}
+.boards{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.boards span.lbl{font-size:.85rem;font-weight:800}
+.chip{border:2px solid var(--green-ink);border-radius:999px;padding:2px 12px;font-size:.88rem;font-weight:800;background:transparent;color:var(--green-ink)}
+.chip[aria-pressed="true"]{background:var(--green-ink);color:#fff}
+.chip[disabled]{opacity:.45;border-style:dashed}
+.chip-wrap{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}
+.chip-wrap small{font-size:.65rem;font-weight:600}
+</style>
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><i aria-hidden="true"></i>STEM APP</div>
+    <div class="crumbs">Komponente &rsaquo; <strong>LED</strong></div>
+    <div class="boards" role="group" aria-label="Izbor ploče">
+      <span class="lbl">Ploča:</span>
+      <button class="chip" aria-pressed="true">Uno R3</button>
+      <span class="chip-wrap"><button class="chip" disabled>Nano</button><small>uskoro</small></span>
+      <span class="chip-wrap"><button class="chip" disabled>Mega</button><small>uskoro</small></span>
+      <span class="chip-wrap"><button class="chip" disabled>ESP32</button><small>uskoro</small></span>
+    </div>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:24px}
+.hero{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:center}
+.hero h1{font-size:clamp(2.2rem,6vw,3.4rem);font-weight:800}
+.hero p{margin:8px 0 0;max-width:58ch;font-size:1.08rem}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.badge{font-size:.82rem;font-weight:800;padding:3px 12px;border-radius:999px;border:2px solid var(--line);background:var(--surface)}
+.badge.warn{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 22%,var(--surface))}
+.badge.ok{border-color:var(--green)}
+.hero svg{width:120px;height:120px}
+@media (max-width:560px){.hero{grid-template-columns:1fr}.hero svg{display:none}}
+</style>
+<main class="wrap">
+<section class="hero" aria-labelledby="t-led">
+  <div>
+    <h1 id="t-led">LED</h1>
+    <p>Mala dioda koja svijetli kad kroz nju teče struja. To je prvo što većina ljudi spoji na Arduino, jer odmah vidiš da radi.</p>
+    <div class="badges">
+      <span class="badge ok">Ploča: Uno R3</span>
+      <span class="badge">Težina: za početnike</span>
+      <span class="badge">Vrijeme: 10 minuta</span>
+      <span class="badge warn" title="Kod je napisan prema standardnom primjeru, ali još nije pokrenut na pravoj ploči.">Kod čeka provjeru na pravoj ploči</span>
+    </div>
+  </div>
+  <svg viewBox="0 0 120 120" role="img" aria-label="LED sa dvije nožice">
+    <g stroke-linecap="round">
+      <line x1="46" y1="70" x2="46" y2="112" stroke="#9aa3a9" stroke-width="5"/>
+      <line x1="76" y1="70" x2="76" y2="98" stroke="#9aa3a9" stroke-width="5"/>
+      <path d="M32 70V42a28 28 0 0 1 56 0V70z" fill="#FF6B5E"/>
+      <path d="M32 70V42a28 28 0 0 1 56 0V70z" fill="none" stroke="#c9443a" stroke-width="3"/>
+      <path d="M42 46a18 18 0 0 1 12-14" fill="none" stroke="#fff" stroke-width="5" opacity=".7"/>
+    </g>
+  </svg>
+</section>
+
+<style>
+.card{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:20px}
+.card>h2{font-size:1.6rem;font-weight:800;margin-bottom:4px}
+.card>.sub{margin:0 0 16px;color:var(--muted)}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--green);color:var(--green-ink);font:800 1.1rem var(--font-d);margin-right:10px;vertical-align:middle}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.part{border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:2px}
+.part b{font-family:var(--font-d);font-size:1.15rem}
+.part span{color:var(--muted);font-size:.93rem}
+.legs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px}
+.leg{border-radius:16px;padding:14px;border:2px solid}
+.leg.plus{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,var(--surface))}
+.leg.minus{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--surface))}
+.leg b{font-family:var(--font-d);font-size:1.15rem}
+</style>
+<section class="card" aria-labelledby="h-parts">
+  <h2 id="h-parts"><span class="num">1</span>Šta ti treba</h2>
+  <p class="sub">Sve je iz Arduino Starter Kita.</p>
+  <div class="parts">
+    <div class="part"><b>1 × LED</b><span>bilo koje boje</span></div>
+    <div class="part"><b>1 × otpornik 220 Ω</b><span>trake: crvena, crvena, smeđa, zlatna</span></div>
+    <div class="part"><b>2 × žica</b><span>jedna za pin 9, jedna za GND</span></div>
+    <div class="part"><b>1 × breadboard</b><span>ploča s rupicama za spajanje bez lemljenja</span></div>
+    <div class="part"><b>Arduino Uno R3 + USB kabl</b><span>kabl priključi tek na kraju</span></div>
+  </div>
+  <div class="legs">
+    <div class="leg plus"><b>+ Anoda: duža nožica</b><br>Ova nožica ide prema pinu ploče, preko otpornika.</div>
+    <div class="leg minus"><b>− Katoda: kraća nožica</b><br>Na ovoj strani kućište LED-a ima ravan rub. Ova nožica ide na GND.</div>
+  </div>
+</section>
+
+<style>
+.wire-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.wire-grid{grid-template-columns:1fr}}
+.stage{border-radius:16px;border:2px solid var(--line);background:var(--bg);overflow-x:auto}
+.stage svg{display:block;width:100%;min-width:560px;height:auto}
+.steps{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.steps button{width:100%;text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.steps button[aria-current="step"]{border-color:var(--green);background:color-mix(in srgb,var(--green) 14%,var(--surface))}
+.steps .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:800;font-size:.9rem}
+.steps button[aria-current="step"] .n{background:var(--green);color:var(--green-ink)}
+.steps small{display:block;color:var(--muted);font-size:.88rem}
+.nav{display:flex;gap:8px;margin-top:10px}
+.btn{border:2px solid var(--green);background:var(--green);color:var(--green-ink);border-radius:999px;padding:6px 18px;font-weight:800;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn[disabled]{opacity:.4;cursor:default}
+.note{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--yellow) 22%,var(--surface));border:2px solid var(--yellow);font-size:.95rem}
+.g{transition:opacity .25s}
+.g.off{opacity:.1}
+.g.now{filter:drop-shadow(0 0 5px var(--green))}
+</style>
+<section class="card" aria-labelledby="h-wire">
+  <h2 id="h-wire"><span class="num">2</span>Spajanje, pogled odozgo</h2>
+  <p class="sub">Radi korak po korak. Rupice u istoj koloni (1 do 10) su međusobno spojene.</p>
+  <div class="wire-grid">
+    <div class="stage">
+      <svg id="wire" viewBox="0 0 760 420" role="img" aria-label="Arduino Uno i breadboard gledani odozgo. Pin 9 ide preko otpornika na dužu nožicu LED-a, a kraća nožica ide na GND.">
+        <rect x="190" y="30" width="380" height="196" rx="12" fill="var(--bb)" stroke="var(--line)" stroke-width="2"/>
+        <g id="cols"></g>
+        <g id="holes"></g>
+        <g id="rowlbl" font-size="11" fill="var(--muted)" text-anchor="middle"></g>
+        <g id="collbl" font-size="11" fill="var(--muted)" text-anchor="middle"></g>
+        <rect x="20" y="300" width="56" height="52" rx="4" fill="#9aa3a9"/>
+        <rect x="40" y="252" width="680" height="140" rx="14" fill="var(--ard)"/>
+        <rect x="284" y="242" width="164" height="26" rx="3" fill="#20262a"/>
+        <rect x="458" y="242" width="138" height="26" rx="3" fill="#20262a"/>
+        <g id="pins"></g>
+        <g font-size="12" fill="#fff" text-anchor="middle" font-weight="700" id="pinlbl"></g>
+        <text x="380" y="372" fill="#fff" font-size="13" text-anchor="middle" opacity=".85">Arduino Uno R3 (pojednostavljeno, USB je lijevo)</text>
+        <g id="s1" class="g" data-s="1">
+          <line x1="332" y1="82" x2="340" y2="94" stroke="#B8C0C6" stroke-width="3" stroke-linecap="round"/>
+          <line x1="318" y1="78" x2="310" y2="94" stroke="#B8C0C6" stroke-width="3" stroke-linecap="round"/>
+          <path d="M309 64V54a16 16 0 0 1 32 0V76a2 2 0 0 1-2 2H309z" fill="#FF6B5E" stroke="#B73A30" stroke-width="2"/>
+          <path d="M309 78V54" stroke="#B73A30" stroke-width="2"/>
+          <circle cx="340" cy="94" r="5" fill="#FF6B5E" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="310" cy="94" r="5" fill="#3DA5F4" stroke="#fff" stroke-width="1.5"/>
+          <text x="352" y="98" font-size="15" font-weight="800" fill="#FF6B5E">+</text>
+          <text x="292" y="99" font-size="17" font-weight="800" fill="#3DA5F4">−</text>
+        </g>
+        <g id="s2" class="g" data-s="2">
+          <line x1="340" y1="142" x2="374" y2="142" stroke="#B8C0C6" stroke-width="3" stroke-linecap="round"/>
+          <line x1="426" y1="142" x2="460" y2="142" stroke="#B8C0C6" stroke-width="3" stroke-linecap="round"/>
+          <rect x="374" y="133" width="52" height="18" rx="8" fill="#D9B38C" stroke="#9a7650" stroke-width="1.5"/>
+          <rect x="382" y="133" width="5" height="18" fill="#D0342C"/><rect x="392" y="133" width="5" height="18" fill="#D0342C"/><rect x="402" y="133" width="5" height="18" fill="#7a4a21"/><rect x="415" y="133" width="5" height="18" fill="#D4AF37"/>
+          <text x="400" y="124" font-size="12" font-weight="800" text-anchor="middle" fill="var(--ink)">220 Ω</text>
+        </g>
+        <g id="s3" class="g" data-s="3">
+          <path d="M296 256C296 220 310 210 310 166" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+          <path d="M296 256C296 220 310 210 310 166" fill="none" stroke="#2B3035" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="310" cy="166" r="5" fill="#2B3035" stroke="#fff" stroke-width="1.5"/>
+          <text x="252" y="218" font-size="13" font-weight="800" fill="var(--ink)">GND</text>
+        </g>
+        <g id="s4" class="g" data-s="4">
+          <path d="M406 256C406 220 460 210 460 166" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+          <path d="M406 256C406 220 460 210 460 166" fill="none" stroke="#E5A800" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="460" cy="166" r="5" fill="#E5A800" stroke="#fff" stroke-width="1.5"/>
+          <text x="466" y="214" font-size="13" font-weight="800" fill="var(--ink)">pin 9</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <ol class="steps" id="steps">
+        <li><button type="button" data-go="1"><span class="n">1</span><span><b>Stavi LED</b><small>Kraća nožica (−) u kolonu 3, duža (+) u kolonu 4, red b.</small></span></button></li>
+        <li><button type="button" data-go="2"><span class="n">2</span><span><b>Stavi otpornik</b><small>Jedan kraj u kolonu 4, drugi u kolonu 8, red d. Smjer nije bitan.</small></span></button></li>
+        <li><button type="button" data-go="3"><span class="n">3</span><span><b>Žica na GND</b><small>Jedan kraj u kolonu 3, red e. Drugi kraj u GND pin ploče.</small></span></button></li>
+        <li><button type="button" data-go="4"><span class="n">4</span><span><b>Žica na pin 9</b><small>Jedan kraj u kolonu 8, red e. Drugi kraj u pin 9 ploče.</small></span></button></li>
+      </ol>
+      <div class="nav">
+        <button type="button" class="btn ghost" id="prev">Nazad</button>
+        <button type="button" class="btn" id="next">Dalje</button>
+      </div>
+    </div>
+  </div>
+  <p class="note"><b>Prije spajanja:</b> Arduino ne smije biti priključen na računar. USB kabl priključi tek kad provjeriš sve četiri stavke.</p>
+</section>
+
+<style>
+.code-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:16px;padding:16px;overflow-x:auto;font:500 .92rem/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2}
+.k{color:#7FD6A8}.c{color:#8FA2AD;font-style:italic}.n2{color:#FFC93C}.f{color:#7CC2F8}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:14px}
+.explain div{border-left:5px solid var(--green);padding:4px 12px;background:var(--bg);border-radius:0 12px 12px 0}
+.explain code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700}
+</style>
+<section class="card" aria-labelledby="h-code">
+  <h2 id="h-code"><span class="num">3</span>Kod: treptanje</h2>
+  <p class="sub">LED se pali jednu sekundu i gasi jednu sekundu.</p>
+  <div class="code-head">
+    <span class="badge warn">Za ploču Uno R3, još nije pokrenut na pravoj ploči</span>
+    <button type="button" class="btn" id="copy">Kopiraj kod</button>
+  </div>
+<pre class="code" id="codebox"><code><span class="c">// LED spojen preko otpornika na pin 9</span>
+<span class="k">const int</span> LED_PIN = <span class="n2">9</span>;
+
+<span class="k">void</span> <span class="f">setup</span>() {
+  <span class="f">pinMode</span>(LED_PIN, OUTPUT);   <span class="c">// pin 9 šalje struju van</span>
+}
+
+<span class="k">void</span> <span class="f">loop</span>() {
+  <span class="f">digitalWrite</span>(LED_PIN, HIGH); <span class="c">// pin daje 5 V, LED svijetli</span>
+  <span class="f">delay</span>(<span class="n2">1000</span>);               <span class="c">// čekaj 1000 ms</span>
+  <span class="f">digitalWrite</span>(LED_PIN, LOW);  <span class="c">// pin daje 0 V, LED je ugašen</span>
+  <span class="f">delay</span>(<span class="n2">1000</span>);
+}</code></pre>
+  <div class="explain">
+    <div><code>setup()</code> se izvrši jednom, kad se ploča uključi.</div>
+    <div><code>loop()</code> se ponavlja bez prestanka.</div>
+    <div><code>delay(1000)</code> čeka 1000 milisekundi, to je 1 sekunda.</div>
+  </div>
+  <p id="copymsg" role="status" style="margin:10px 0 0;color:var(--muted);min-height:1.5em"></p>
+</section>
+
+<style>
+.mist{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.m{border:2px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.m h3{font-size:1.15rem;font-weight:800}
+.m .tag{align-self:flex-start;font-size:.78rem;font-weight:800;padding:2px 10px;border-radius:999px;color:#fff}
+.tag.a{background:#C5463B}.tag.b{background:#9A6B00}.tag.c{background:#2C7CC0}
+.m dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.95rem}
+.m dt{font-weight:800;color:var(--muted)}.m dd{margin:0}
+</style>
+<section class="card" aria-labelledby="h-mist">
+  <h2 id="h-mist"><span class="num">4</span>Ako ne svijetli</h2>
+  <p class="sub">Najčešći razlozi, od najvjerovatnijeg. Ovo je nacrt liste i treba ga dopuniti iskustvom s radionica.</p>
+  <div class="mist">
+    <article class="m"><span class="tag b">Ne svijetli, ali ništa se ne kvari</span><h3>LED je okrenut naopako</h3>
+      <dl><dt>Znak</dt><dd>Sve je spojeno, a LED ostaje ugašen.</dd><dt>Popravak</dt><dd>Zamijeni nožice: duža (+) ide prema otporniku i pinu 9.</dd></dl></article>
+    <article class="m"><span class="tag a">Opasno za LED</span><h3>Nema otpornika</h3>
+      <dl><dt>Znak</dt><dd>LED jako sija pa pregori, ili ploča postane vruća.</dd><dt>Zašto</dt><dd>Bez otpornika teče prevelika struja. Pin Uno-a preporučeno daje do 20 mA.</dd><dt>Popravak</dt><dd>Odmah isključi USB i dodaj otpornik od 220 Ω.</dd></dl></article>
+    <article class="m"><span class="tag b">Ne svijetli</span><h3>Dijelovi nisu u istoj koloni</h3>
+      <dl><dt>Znak</dt><dd>Sve izgleda dobro, a LED je ugašen.</dd><dt>Popravak</dt><dd>Provjeri da se LED i otpornik dijele kolonu (4), a žica pina 9 i otpornik kolonu 8.</dd></dl></article>
+    <article class="m"><span class="tag b">Ne svijetli</span><h3>Žica nije u pinu 9</h3>
+      <dl><dt>Znak</dt><dd>Kod je poslan, ali LED miruje.</dd><dt>Popravak</dt><dd>Kod koristi pin 9. Ako je žica u 10 ili 8, promijeni broj u kodu ili žicu.</dd></dl></article>
+    <article class="m"><span class="tag c">Kod se ne šalje</span><h3>Izabrana pogrešna ploča</h3>
+      <dl><dt>Znak</dt><dd>Arduino IDE javlja grešku pri slanju.</dd><dt>Popravak</dt><dd>U Arduino IDE izaberi Tools &rsaquo; Board &rsaquo; Arduino Uno, i ispravan port.</dd></dl></article>
+  </div>
+</section>
+
+<style>
+.vi{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.vi div{border-radius:16px;padding:14px;border:2px solid var(--line)}
+.vi b{font-family:var(--font-d);font-size:1.2rem;display:block}
+.vi .u{font-size:.85rem;font-weight:800}
+.v1{border-color:var(--yellow)!important}.v2{border-color:var(--blue)!important}.v3{border-color:var(--coral)!important}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:start}
+@media (max-width:760px){.calc{grid-template-columns:1fr}}
+.calc label{font-weight:800;display:block;margin-bottom:6px}
+.calc select{width:100%;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink)}
+.rows{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0}
+.rows dt{color:var(--muted)}.rows dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.meter{height:16px;border-radius:999px;background:var(--line);position:relative;overflow:hidden;margin-top:10px}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--green);border-radius:999px;transition:width .3s}
+.meter b{position:absolute;top:0;bottom:0;width:3px;background:var(--coral)}
+.mlab{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.formula{font:800 1.5rem var(--font-d);text-align:center;padding:10px;border-radius:14px;background:var(--bg);margin-bottom:12px}
+</style>
+<section class="card" aria-labelledby="h-basics">
+  <h2 id="h-basics"><span class="num">5</span>Zašto treba otpornik</h2>
+  <p class="sub">Voda u cijevi je dobra slika za struju.</p>
+  <div class="vi">
+    <div class="v1"><b>Napon (V)</b><span class="u">volt</span><br>Koliko jako nešto „gura“ struju, kao pritisak vode. Pin Uno-a daje 5 V.</div>
+    <div class="v2"><b>Struja (A)</b><span class="u">amper, mA = hiljaditi dio ampera</span><br>Koliko struje teče, kao količina vode u cijevi.</div>
+    <div class="v3"><b>Otpor (Ω)</b><span class="u">om</span><br>Koliko nešto koči struju, kao uska cijev. Veći otpor znači manju struju.</div>
+  </div>
+  <div class="calc">
+    <div>
+      <div class="formula" aria-label="Ohmov zakon: struja jednaka naponu podijeljenom otporom">I = U ÷ R</div>
+      <label for="col">Boja tvog LED-a</label>
+      <select id="col">
+        <option value="2.0">Crvena</option>
+        <option value="2.1">Žuta</option>
+        <option value="2.2">Zelena</option>
+        <option value="3.0">Plava</option>
+        <option value="3.0">Bijela</option>
+      </select>
+      <p style="color:var(--muted);font-size:.88rem;margin:8px 0 0">Vrijednosti su tipične; LED-ovi se malo razlikuju.</p>
+    </div>
+    <div>
+      <dl class="rows" aria-live="polite">
+        <dt>Napon pina</dt><dd>5,0 V</dd>
+        <dt>Napon koji uzme LED</dt><dd id="vf">2,0 V</dd>
+        <dt>Ostaje za otpornik</dt><dd id="vr">3,0 V</dd>
+        <dt>Otpornik u setu</dt><dd>220 Ω</dd>
+        <dt>Struja kroz LED</dt><dd id="ic">13,6 mA</dd>
+      </dl>
+      <div class="meter" aria-hidden="true"><i id="bar" style="width:68%"></i><b style="left:100%;transform:translateX(-3px)"></b></div>
+      <div class="mlab"><span>0 mA</span><span>20 mA (preporučeni najviše)</span></div>
+      <p id="verdict" style="margin:10px 0 0;font-weight:800"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+footer{max-width:1040px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:.9rem}
+footer b{color:var(--ink)}
+</style>
+<footer>
+  <p><b>Prototip za dogovor šablona.</b> Ista stranica bi važila za taster, potenciometar, servo i LCD. Tekstovi su nacrt na bosanskom i čekaju ispravku. Brend Stem Labsa: zelena #2BB673, siva #4D545B, bijela. Žuta, koralna i plava su predložene dodatne boje.</p>
+</footer>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg";
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+  // breadboard
+  var cols=document.getElementById("cols"),holes=document.getElementById("holes"),rl=document.getElementById("rowlbl"),cl=document.getElementById("collbl");
+  var ys=[70,94,118,142,166],letters=["a","b","c","d","e"];
+  for(var i=0;i<10;i++){
+    var x=250+i*30;
+    el("rect",{x:x-10,y:58,width:20,height:120,rx:8,fill:"var(--bb-col)"},cols);
+    ys.forEach(function(y){el("circle",{cx:x,cy:y,r:3.2,fill:"var(--hole)"},holes)});
+    var t=el("text",{x:x,y:206},cl);t.textContent=i+1;
+  }
+  ys.forEach(function(y,j){var t=el("text",{x:222,y:y+4},rl);t.textContent=letters[j]});
+  // arduino header pins
+  var pins=document.getElementById("pins"),lbl=document.getElementById("pinlbl");
+  var A=[["GND",296],["13",318],["12",340],["~11",362],["~10",384],["~9",406],["8",428],["7",470],["~6",492],["~5",514],["4",536],["~3",558],["2",580]];
+  A.forEach(function(p){
+    var hot=(p[0]==="GND"||p[0]==="~9");
+    el("circle",{cx:p[1],cy:255,r:hot?7:4.5,fill:hot?"#FFC93C":"#B8C0C6",stroke:hot?"#fff":"none","stroke-width":2},pins);
+    var t=el("text",{x:p[1],y:288},lbl);t.textContent=p[0];
+    if(hot)t.setAttribute("fill","#FFC93C");
+  });
+  // steps
+  var step=4,btns=[].slice.call(document.querySelectorAll("#steps button")),prev=document.getElementById("prev"),next=document.getElementById("next");
+  function render(){
+    [1,2,3,4].forEach(function(n){
+      var g=document.getElementById("s"+n);
+      g.setAttribute("class","g"+(n>step?" off":"")+(n===step?" now":""));
+    });
+    btns.forEach(function(b){
+      var n=+b.getAttribute("data-go");
+      if(n===step)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current");
+    });
+    prev.disabled=step<=1;next.disabled=step>=4;
+  }
+  btns.forEach(function(b){b.addEventListener("click",function(){step=+b.getAttribute("data-go");render()})});
+  prev.addEventListener("click",function(){if(step>1){step--;render()}});
+  next.addEventListener("click",function(){if(step<4){step++;render()}});
+  render();
+  // copy
+  var msg=document.getElementById("copymsg");
+  document.getElementById("copy").addEventListener("click",function(){
+    var box=document.getElementById("codebox"),txt=box.innerText;
+    function sel(){var r=document.createRange();r.selectNodeContents(box);var s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent="Kod je označen. Pritisni Ctrl+C (ili drži prst na kodu) da ga kopiraš."}
+    try{navigator.clipboard.writeText(txt).then(function(){msg.textContent="Kod je kopiran."},sel)}catch(e){sel()}
+  });
+  // calculator
+  var sel=document.getElementById("col");
+  function f(n){return n.toFixed(1).replace(".",",")}
+  function calc(){
+    var vf=parseFloat(sel.value),vr=5-vf,i=vr/220*1000;
+    document.getElementById("vf").textContent=f(vf)+" V";
+    document.getElementById("vr").textContent=f(vr)+" V";
+    document.getElementById("ic").textContent=f(i)+" mA";
+    document.getElementById("bar").style.width=Math.min(100,i/20*100)+"%";
+    var v=document.getElementById("verdict");
+    v.textContent=i<=20?"Sigurno: struja je ispod 20 mA. LED svijetli.":"Previše struje, uzmi veći otpornik.";
+  }
+  sel.addEventListener("change",calc);calc();
+})();
+</script>
+</body>
+</html>
